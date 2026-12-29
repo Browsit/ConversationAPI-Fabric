@@ -26,9 +26,6 @@ public abstract class ChatMessageMixin implements ConversationsForwarder<FabricC
     @Shadow
     public ServerPlayer player;
 
-    @Shadow
-    protected MinecraftServer server;
-
     @Override
     public void register(FabricConversationsMod fabricConversationsMod) {
 
@@ -40,6 +37,9 @@ public abstract class ChatMessageMixin implements ConversationsForwarder<FabricC
         String message = packet.message();
         Component text = Component.literal(message);
 
+        // server is declared in ServerCommonPacketListenerImpl (the target's superclass), where
+        // @Shadow cannot reach it, so resolve it through the player's level instead.
+        final MinecraftServer server = player.level().getServer();
         Iterator<ServerPlayer> recipients = server.getPlayerList().getPlayers().iterator();
 
         while (recipients.hasNext()) {
