@@ -1,6 +1,5 @@
 package org.browsit.conversations.fabric;
 
-import java.util.Optional;
 import java.util.UUID;
 import org.browsit.conversations.api.Conversations;
 import org.browsit.conversations.api.audience.ConversationAudience;
@@ -18,7 +17,7 @@ import net.minecraft.server.MinecraftServer;
  */
 public class FabricConversations {
 
-    public static final UUID CONSOLE_UUID = new UUID(0L, 0L);
+    public static final UUID CONSOLE_UUID = Conversations.CONSOLE_UUID;
 
     private static boolean initialized;
 
@@ -26,7 +25,7 @@ public class FabricConversations {
      * Initalizes the Conversations API.
      */
     public static void init(MinecraftServer server) {
-        if (initialized) throw new IllegalStateException("Conversations(Fabric) API already initialized");
+        if (initialized) throw new IllegalStateException("ConversationsAPI (Fabric) already initialized");
 
         Conversations.init(AdventureConversationsProvider.create(MinecraftServerAudiences.of(server)));
         initialized = true;
@@ -37,38 +36,22 @@ public class FabricConversations {
      */
     public static void cleanUp() {
         if (!initialized)
-            throw new IllegalStateException("Conversations(Fabric) API not initialized");
+            throw new IllegalStateException("ConversationsAPI (Fabric) not initialized");
 
         Conversations.cleanUp();
         initialized = false;
     }
 
     public static Conversation createConsoleConversation(ConversationAudience audience) {
-        return Conversations.create(CONSOLE_UUID, audience);
+        return Conversations.createConsole(audience);
     }
 
     public static boolean handleConsoleInput(Commands commands, String rawInput) {
-        if (!initialized || rawInput == null) {
+        if (!initialized) {
             return false;
         }
-        final String input = rawInput.trim();
-        if (input.isEmpty()) {
-            return false;
-        }
-        final Optional<Conversation> conversation = Conversations.getConversationOf(CONSOLE_UUID);
-        if (conversation.isEmpty()) {
-            return false;
-        }
-        final String candidate = input.startsWith("/") ? input.substring(1).trim() : input;
-        if (candidate.isEmpty()) {
-            return false;
-        }
-        final String root = candidate.split("\\s+", 2)[0];
-        if (commands != null && commands.getDispatcher().getRoot().getChild(root) != null) {
-            return false;
-        }
-        conversation.get().handleInput(candidate);
-        return true;
+        return Conversations.handleConsoleInput(rawInput,
+                root -> commands != null && commands.getDispatcher().getRoot().getChild(root) != null);
     }
 
 }
